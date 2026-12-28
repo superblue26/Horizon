@@ -95,76 +95,17 @@ else:
 
 
 async def synthesize():
-    communicate = edge_tts.Communicate(script_text, voice="zh-CN-XiaoxiaoNeural", rate="+2%")
+    # 使用原生多语言女声 Ava（英文发音极其地道，中英切换自然）
+    # 如果喜欢男声，可以改为 "en-US-AndrewMultilingualNeural"
+    communicate = edge_tts.Communicate(
+        script_text,
+        voice="en-US-AvaMultilingualNeural",
+        rate="+0%"
+    )
     await communicate.save(str(mp3_path))
 
 
 print("正在合成 MP3 音频...")
 asyncio.run(synthesize())
 
-# 4. 更新播客 RSS Feed (docs/podcast/podcast.xml)
-repo_owner, repo_name = os.getenv("GITHUB_REPOSITORY", "superblue26/Horizon").split("/")
-base_url = f"https://{repo_owner.lower()}.github.io/{repo_name}/podcast"
-audio_url = f"{base_url}/{mp3_filename}"
-cover_url = f"{base_url}/cover.jpg"
-
-mp3_files = sorted(podcast_dir.glob("horizon-*.mp3"), reverse=True)[:30]
-items_xml = []
-for f in mp3_files:
-    date_part = f.stem.replace("horizon-", "")
-    size_bytes = f.stat().st_size
-    pub_dt = datetime.datetime.strptime(date_part, "%Y-%m-%d").replace(tzinfo=datetime.timezone.utc)
-    pub_rfc822 = format_datetime(pub_dt)
-    item_url = f"{base_url}/{f.name}"
-    items_xml.append(
-        f"""    <item>
-      <title>Horizon 每日速递与英文精读 - {date_part}</title>
-      <description>今日建筑与设计、美加澳新签证移民政策、科技财经资讯及英文原文精读与雅思词汇。</description>
-      <pubDate>{pub_rfc822}</pubDate>
-      <enclosure url="{item_url}" length="{size_bytes}" type="audio/mpeg" />
-      <guid>{item_url}</guid>
-    </item>"""
-    )
-
-items_block = "\n".join(items_xml)
-rss_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
-  <channel>
-    <title>Horizon 每日速递 · 个人定制播客</title>
-    <link>{base_url}/podcast.xml</link>
-    <description>每日建筑设计、BIM远程机会、美加澳新工签移民动态，附英文原声精读与雅思学术词汇。</description>
-    <language>zh-cn</language>
-    <itunes:author>Horizon AI</itunes:author>
-    <itunes:explicit>false</itunes:explicit>
-    <itunes:image href="{cover_url}" />
-    <image>
-      <url>{cover_url}</url>
-      <title>Horizon 每日速递 · 个人定制播客</title>
-      <link>{base_url}/podcast.xml</link>
-    </image>
-{items_block}
-  </channel>
-</rss>
-"""
-(podcast_dir / "podcast.xml").write_text(rss_xml, encoding="utf-8")
-print(f"播客 RSS 已更新: {base_url}/podcast.xml")
-
-# 5. 向飞书发送音频直链通知
-webhook_url = os.getenv("HORIZON_WEBHOOK_URL")
-if webhook_url:
-    payload = {
-        "msg_type": "text",
-        "content": {
-            "text": f"🎧 Horizon 每日语音简报已更新 ({today_str})\n（含英文新闻原文精读 + 5个雅思高频词汇）\n\n▶ 点击直接收听音频：\n{audio_url}"
-        }
-    }
-    req = urllib.request.Request(
-        webhook_url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"}
-    )
-    try:
-        urllib.request.urlopen(req, timeout=10)
-        print("飞书语音通知发送成功！")
-    except Exception as e:
-        print(f"飞书通知发送失败: {e}")
+# 4. 更新播客 RSS Feed (docs/podcast
